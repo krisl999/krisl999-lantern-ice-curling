@@ -1,16 +1,12 @@
-// Lantern Ice: a 4-end curling match (8 stones a side) on a lake under the
-// aurora - your amber lanterns vs Sanna, the skip who talks back. Before each
-// of your throws, your skip simulates guard, draw, freeze, takeout and peel
-// candidates on real physics, the same planner Sanna uses, then locks curl-
-// compensated aim and suggests power. Switch the four called shots (1-4), free
-// the aim (Shift+mouse), set curl (A/D), charge and release, then sweep a
-// ribbon of light that carries the stone farther and straighter. The preview
-// labels RESTS HERE, FREEZE HERE, IMPACT, HOGGED or OUT OF PLAY (no sweep
-// assumed) before you commit, and shows HER LINE before Sanna throws. Hammer,
-// blank and extra ends, line removals, momentum collisions, numbered counting
-// stones, scoreboard and rematch are in; three difficulties change only
-// Sanna's execution error. Canvas/WebAudio only: no libraries, assets or
-// network.
+// CALL IT IN THE DARK: tied 3-3, hammer stone, one lantern left.
+// Every two stones a lantern dies and your aim preview dies with it —
+// call GUARD / DRAW / FREEZE / TAKEOUT from a fading line, sweep to
+// paint the light back, and a made call relights a lantern. Full
+// 4-end duel vs Skip Sanna (same-physics planner), one lake sheet
+// under dying light, broadcast scorebug + house-cam inset, counting stones
+// measured to the button, predicted rest on every call, hammer /
+// blank / extra ends, hog- and back-line removals, 3 difficulties.
+// Win, and all eight lanterns relight.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

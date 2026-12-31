@@ -1,29 +1,25 @@
 <!DOCTYPE html>
 <!--
-     Lantern Ice: a 4-end curling match (8 stones a side) on a lake under the
-     aurora - your amber lanterns vs Sanna, the skip who talks back. Before each
-     of your throws, your skip simulates guard, draw, freeze, takeout and peel
-     candidates on real physics, the same planner Sanna uses, then locks curl-
-     compensated aim and suggests power. Switch the four called shots (1-4), free
-     the aim (Shift+mouse), set curl (A/D), charge and release, then sweep a
-     ribbon of light that carries the stone farther and straighter. The preview
-     labels RESTS HERE, FREEZE HERE, IMPACT, HOGGED or OUT OF PLAY (no sweep
-     assumed) before you commit, and shows HER LINE before Sanna throws. Hammer,
-     blank and extra ends, line removals, momentum collisions, numbered counting
-     stones, scoreboard and rematch are in; three difficulties change only
-     Sanna's execution error. Canvas/WebAudio only: no libraries, assets or
-     network.
+CALL IT IN THE DARK: tied 3-3, hammer stone, one lantern left.
+Every two stones a lantern dies and your aim preview dies with it —
+call GUARD / DRAW / FREEZE / TAKEOUT from a fading line, sweep to
+paint the light back, and a made call relights a lantern. Full
+4-end duel vs Skip Sanna (same-physics planner), one lake sheet
+under dying light, broadcast scorebug + house-cam inset, counting stones
+measured to the button, predicted rest on every call, hammer /
+blank / extra ends, hog- and back-line removals, 3 difficulties.
+Win, and all eight lanterns relight.
 -->
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Lantern Ice — Aurora Curling</title>
+<title>CALL IT IN THE DARK — Lantern Ice Curling</title>
 <style>html,body{margin:0;background:#060d24;height:100%;overflow:hidden}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
 background:radial-gradient(1200px 800px at 50% 38%,#13234d,#060d24 72%)}
 canvas{display:block;width:min(100vw,160vh);height:min(62.5vw,100vh);
 box-shadow:0 24px 80px rgba(0,0,0,.6);background:#0a1738;cursor:crosshair;touch-action:none}
 </style></head><body>
-<div id="wrap"><canvas id="game" width="1280" height="800"></canvas></div>
+<div id="wrap"><canvas id="game" width="1280" height="800" role="img" aria-label="Call It In The Dark curling game. Keys 1 to 4 call a shot, A and D set curl, hold mouse or space to charge and throw, hold space while the stone slides to sweep."></canvas></div>
 <script type="module" src="src/game.js"></script>
 </body></html>

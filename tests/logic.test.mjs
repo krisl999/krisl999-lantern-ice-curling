@@ -2,7 +2,9 @@
 // Run: node tests/logic.test.mjs   (exits non-zero on any failure)
 import assert from 'node:assert/strict';
 import { scoreEnd, nextHammer, throwerFor, collide, stepStone,
-         stoppingDistance, speedForDistance, simulateThrow } from '../game/src/logic.js';
+         stoppingDistance, speedForDistance, simulateThrow,
+         callSucceeded, LANTERNS, lanternsLit,
+         isLastLight, darkness, previewReach, litWithRelight, reachWithRelight } from '../game/src/logic.js';
 
 const HOUSE = { x: 640, y: 216, r: 120 };
 const S = (team, x, y) => ({ team, x, y, r: 17, vx: 0, vy: 0, curl: 0 });
@@ -82,11 +84,11 @@ check('sweeping helps but cannot launch a draw out of the house', () => {
     stepStone(s, 1 / 60, { friction: 26, sweep: 1 });
   assert.ok(s.y > 88, 'fully swept draw stays on sheet, y=' + s.y.toFixed(0));
 });
-check('curl drift at draw weight is a nudge, not a house-width', () => {
+check('curl drift at draw weight bends visibly, under a house radius', () => {
   const s = { ...S('amber', 640, 716), vy: -speedForDistance(500), curl: 0.5 };
   for (let i = 0; i < 60 * 30 && Math.hypot(s.vx, s.vy) > 0; i++)
     stepStone(s, 1 / 60, { friction: 26 });
-  assert.ok(s.x > 655 && s.x < 695, 'drifted to x=' + s.x.toFixed(0));
+  assert.ok(s.x > 690 && s.x < 760, 'drifted to x=' + s.x.toFixed(0));
 });
 check('exactly equal closest stones score nobody (blank end)', () => {
   const r = scoreEnd([S('amber', 640, 240), S('cyan', 640, 192)], HOUSE);
@@ -109,7 +111,7 @@ const HACK = { x: 640, y: 716 };
 const powerFor = (target, extra = 0, sweep = 0) => {
   const dist = Math.hypot(target.x - HACK.x, target.y - HACK.y);
   const speed = speedForDistance(dist + extra, 26 * (1 - 0.12 * sweep * 0.85));
-  return Math.min(100, Math.max(4, (speed - 90) / 2.2));
+  return Math.min(100, Math.max(4, (speed - 20) / 1.7));
 };
 const angleTo = (t) => Math.atan2(t.y - HACK.y, t.x - HACK.x);
 check('simulated draw stops in the house and scores', () => {
@@ -139,7 +141,7 @@ check('simulated takeout removes the counting stone', () => {
 });
 check('simulated hogged stone is removed', () => {
   const out = simulateThrow([], { team: 'amber', x: HACK.x, y: HACK.y,
-    angle: -Math.PI / 2, power: 12, curl: 0 }, { friction: 26, farHog: 412 });
+    angle: -Math.PI / 2, power: 40, curl: 0 }, { friction: 26, farHog: 412 });
   assert.equal(out.length, 0);
 });
 check('resting stones carry no curl into the next throw', () => {
@@ -152,10 +154,83 @@ check('resting stones carry no curl into the next throw', () => {
 
 check('full sweeping rescues a short draw but only by ~40px', () => {
   const rest = (sweepTarget) => simulateThrow([],
-    { team: 'amber', x: 640, y: 716, angle: -Math.PI / 2, power: 33, curl: 0 },
+    { team: 'amber', x: 640, y: 716, angle: -Math.PI / 2, power: 84, curl: 0 },
     { friction: 26, farHog: 412, sweepTarget })[0].y;
   const extra = rest(0) - rest(1);
   assert.ok(extra > 15 && extra < 55, 'sweep extra ' + extra.toFixed(1) + 'px');
 });
 
-console.log('\n' + n + ' tests passed');
+check('called draw/guard/freeze made only near the called target', () => {
+  const t = { x: 640, y: 248 };
+  assert.ok(callSucceeded('draw', t, S('amber', 680, 280)));
+  assert.ok(!callSucceeded('draw', t, S('amber', 760, 380)));
+  assert.ok(callSucceeded('freeze', t, S('amber', 650, 286)));
+  assert.ok(!callSucceeded('freeze', t, S('amber', 640, 340)));
+});
+check('called takeout made only when an opponent stone leaves', () => {
+  assert.ok(callSucceeded('takeout', null, null, 1));
+  assert.ok(!callSucceeded('takeout', null, null, 0));
+});
+check('last light: lanterns die one every two stones, one survives', () => {
+  assert.equal(LANTERNS, 8);
+  assert.equal(lanternsLit(0), 8);
+  assert.equal(lanternsLit(1), 8);
+  assert.equal(lanternsLit(2), 7);
+  assert.equal(lanternsLit(10), 3);
+  assert.equal(lanternsLit(14), 1);
+  assert.equal(lanternsLit(15), 1);
+  assert.ok(isLastLight(14) && isLastLight(15) && !isLastLight(13));
+});
+check('last light: ends darken and the hammer stone is darkest', () => {
+  assert.equal(darkness(1, 0), 0);
+  assert.ok(darkness(2, 8) > darkness(1, 8));
+  assert.ok(darkness(4, 15) > darkness(4, 0));
+  assert.ok(darkness(4, 15) <= 0.62 && darkness(9, 99) <= 0.62);
+});
+check('last light: preview reach fades over the last stones', () => {
+  assert.equal(previewReach(0), 1);
+  assert.equal(previewReach(9), 1);
+  assert.ok(previewReach(11) < 1 && previewReach(13) < previewReach(11));
+  assert.ok(previewReach(15) < previewReach(14));
+  assert.ok(previewReach(15) > 0, 'hammer stone keeps a lit stretch');
+});
+
+check('call it in the dark: a made call relights one lantern', () => {
+  assert.equal(litWithRelight(14, 0), 1);
+  assert.equal(litWithRelight(14, 1), 2);
+  assert.equal(litWithRelight(0, 5), 8);
+  assert.ok(reachWithRelight(15, 1) > reachWithRelight(15, 0));
+});
+
+check('preview reach is monotonic and relight never exceeds eight', () => {
+  let prev = 2;
+  for (let thrown = 0; thrown <= 15; thrown++) {
+    assert.ok(previewReach(thrown) <= prev); prev = previewReach(thrown);
+    assert.ok(litWithRelight(thrown, 9) <= 8);
+    assert.ok(lanternsLit(thrown) >= 1 && lanternsLit(thrown) <= 8);
+  }
+});
+check('darkness is bounded and monotonic in stones thrown', () => {
+  for (let end = 1; end <= 6; end++) {
+    let prev = -1;
+    for (let thrown = 0; thrown <= 16; thrown++) {
+      const d = darkness(end, thrown);
+      assert.ok(d >= prev && d >= 0 && d <= 0.62); prev = d;
+    }
+  }
+});
+check('call boundaries: freeze tighter than draw, missing stone fails', () => {
+  const t = { x: 640, y: 248 };
+  assert.ok(callSucceeded('freeze', t, S('amber', 640, 300)));   // 52px
+  assert.ok(!callSucceeded('freeze', t, S('amber', 640, 301)));
+  assert.ok(callSucceeded('draw', t, S('amber', 640, 330)));     // 82px
+  assert.ok(!callSucceeded('draw', t, null));
+  assert.ok(!callSucceeded('guard', null, S('amber', 640, 248)));
+});
+check('only stones nearer than opponent best count, even three deep', () => {
+  const stones = [S('cyan', 640, 226), S('cyan', 652, 240),
+                  S('cyan', 620, 244), S('amber', 640, 290)];
+  const r = scoreEnd(stones, HOUSE);
+  assert.equal(r.scorer, 'cyan'); assert.equal(r.points, 3);
+});
+console.log(n + ' tests passed');
