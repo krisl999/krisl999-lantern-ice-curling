@@ -1293,6 +1293,76 @@ function drawStone(s, ghost = false, glowScale = 1) {
   ctx.restore();
   ctx.restore();
 }
+// Profile head with an unmistakable facing: forehead-nose-chin
+// silhouette, cap brim pointing where the face looks, one eye on
+// the facing side, hair mass at the back. dir=+1 faces screen
+// right, dir=-1 faces screen left. (A plain circle + beanie arc
+// read as neither front nor back.)
+function drawProfileHead(hx, hy, r, dir, teamCol) {
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(dir, 1);
+  // Face base + jaw pushed toward the facing side.
+  ctx.fillStyle = '#e8b183';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * .42, r * .48, r * .52, 0, 6.29); ctx.fill();
+  // Nose: the single strongest facing cue, proud of the outline.
+  ctx.beginPath();
+  ctx.moveTo(r * .68, -r * .18);
+  ctx.lineTo(r * 1.38, r * .18);
+  ctx.lineTo(r * .72, r * .34);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,66,32,.55)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(r * .68, -r * .18); ctx.lineTo(r * 1.38, r * .18);
+  ctx.lineTo(r * .72, r * .34); ctx.stroke();
+  // Hair mass at the back of the head, below the cap.
+  ctx.fillStyle = '#3a2a1e';
+  ctx.beginPath();
+  ctx.arc(-r * .18, -r * .05, r * .92, Math.PI * .52, Math.PI * 1.28);
+  ctx.quadraticCurveTo(-r * .30, r * .55, -r * .62, r * .92);
+  ctx.quadraticCurveTo(-r * 1.02, r * .45, -r * 1.02, -r * .05);
+  ctx.closePath(); ctx.fill();
+  // Ear between hair and eye.
+  ctx.fillStyle = '#d99a68';
+  ctx.beginPath(); ctx.ellipse(-r * .08, r * .14, r * .20, r * .27, 0, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,66,32,.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(-r * .08, r * .14, r * .20, r * .27, 0, 0, 6.29); ctx.stroke();
+  // Cap: dome + long brim jutting over the face.
+  ctx.fillStyle = '#1d324e';
+  ctx.beginPath();
+  ctx.arc(-r * .05, -r * .28, r * .98, Math.PI * .98, Math.PI * 2.02);
+  ctx.quadraticCurveTo(r * .4, -r * .52, -r * 1.0, -r * .28);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = teamCol;
+  ctx.beginPath(); // brim, team-coloured: points where face looks
+  ctx.moveTo(r * .26, -r * .54);
+  ctx.quadraticCurveTo(r * 1.10, -r * .62, r * 1.52, -r * .40);
+  ctx.quadraticCurveTo(r * 1.58, -r * .24, r * 1.34, -r * .20);
+  ctx.lineTo(r * .30, -r * .28);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(8,20,40,.8)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#1d324e';
+  ctx.strokeStyle = teamCol; ctx.lineWidth = Math.max(1.8, r * .16); ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-r * .92, -r * .34);
+  ctx.quadraticCurveTo(0, -r * .52, r * .78, -r * .44);
+  ctx.stroke();
+  // Eye + brow on the facing side, mouth under the nose.
+  ctx.fillStyle = '#14263f';
+  ctx.beginPath(); ctx.arc(r * .52, -r * .02, Math.max(1.7, r * .13), 0, 6.29); ctx.fill();
+  ctx.strokeStyle = '#3a2a1e'; ctx.lineWidth = Math.max(1.6, r * .14);
+  ctx.beginPath();
+  ctx.moveTo(r * .34, -r * .24); ctx.lineTo(r * .70, -r * .20); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,66,32,.75)'; ctx.lineWidth = Math.max(1.3, r * .10);
+  ctx.beginPath();
+  ctx.moveTo(r * .58, r * .58); ctx.quadraticCurveTo(r * .78, r * .62, r * .92, r * .54);
+  ctx.stroke();
+  // Chin/jaw outline so the profile closes.
+  ctx.strokeStyle = 'rgba(120,66,32,.45)'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(r * .10, r * .18, r * .88, Math.PI * .08, Math.PI * .52);
+  ctx.stroke();
+  ctx.restore();
+}
 function drawBrooms(m) {
   // After a takeout impact the sweepers step clear of the house;
   // the shooter rolling out alone sells the hit (figures parked
@@ -1348,7 +1418,7 @@ function drawBrooms(m) {
     // ahead of the pad made the brush read as a sign held up beside
     // the stone; the whole figure now trails the pad like a real
     // sweeper chasing it up the sheet.
-    const headLat = side * (eased ? 172 : 60), headBack = (eased ? 214 : -24) + stagger;
+    const headLat = side * (eased ? 172 : 68), headBack = (eased ? 214 : -24) + stagger;
     const shLat = side * (eased ? 174 : 64), shBack = (eased ? 232 : -4) + stagger;
     const hipLat = side * (eased ? 180 : 92), hipBack = (eased ? 270 : 46) + stagger;
     const stride = Math.sin(G.t * 30 + side * 2) * (eased ? 2 : 4);
@@ -1398,6 +1468,19 @@ function drawBrooms(m) {
     ctx.moveTo(...bandPt(-16, .55)); ctx.lineTo(...bandPt(16, .55));
     ctx.lineTo(...bandPt(17, .76)); ctx.lineTo(...bandPt(-17, .76));
     ctx.closePath(); ctx.fill();
+    // Front/back shading: the chest faces inboard toward the stone
+    // (lighter, zipper side), the back faces outboard (darker).
+    // A uniformly lit torso read as neither front nor back.
+    ctx.fillStyle = 'rgba(6,18,38,.42)';
+    ctx.beginPath();
+    ctx.moveTo(...bandPt(side * 2, -.08)); ctx.lineTo(...bandPt(side * 26, -.08));
+    ctx.lineTo(...bandPt(side * 26, 1.08)); ctx.lineTo(...bandPt(side * 2, 1.08));
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,246,230,.30)';
+    ctx.beginPath();
+    ctx.moveTo(...bandPt(-side * 26, -.08)); ctx.lineTo(...bandPt(-side * 5, -.08));
+    ctx.lineTo(...bandPt(-side * 5, 1.08)); ctx.lineTo(...bandPt(-side * 26, 1.08));
+    ctx.closePath(); ctx.fill();
     ctx.restore();
     // Pants legs over the jacket hem: two striding legs with bent
     // knees driving off the ice, not straight sticks or a robe.
@@ -1417,9 +1500,18 @@ function drawBrooms(m) {
     ctx.strokeStyle = 'rgba(10,26,48,.85)'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(...tPt(hipLat - side * 13, hipBack + 1));
     ctx.lineTo(...tPt(hipLat + side * 13, hipBack + 1)); ctx.stroke();
-    ctx.strokeStyle = 'rgba(10,26,48,.45)'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(...tPt(shLat, shBack - 8));
-    ctx.lineTo(...tPt(hipLat, hipBack)); ctx.stroke();
+    // Zipper down the chest (inboard edge) + chest badge: front.
+    ctx.strokeStyle = 'rgba(8,20,40,.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(...tPt(shLat - side * 12, shBack - 4));
+    ctx.lineTo(...tPt(hipLat - side * 6, hipBack + 1)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,248,255,.75)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(...tPt(shLat - side * 12, shBack - 4));
+    ctx.lineTo(...tPt(hipLat - side * 6, hipBack + 1)); ctx.stroke();
+    const [badgeX, badgeY] = tPt(shLat - side * 15, shBack + 17);
+    ctx.fillStyle = '#f4f8fc';
+    ctx.beginPath(); ctx.arc(badgeX, badgeY, 5.2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = teamCol;
+    ctx.beginPath(); ctx.arc(badgeX, badgeY, 2.6, 0, 6.29); ctx.fill();
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(10,24,44,.95)'; ctx.lineWidth = 5.4;
     ctx.beginPath(); ctx.moveTo(...P(padLat, padBack + 2)); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
@@ -1479,7 +1571,7 @@ function drawBrooms(m) {
     ctx.fillStyle = '#14263f';
     ctx.beginPath(); ctx.arc(handX, handY, 5.6, 0, 6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(hand2X, hand2Y, 5.6, 0, 6.29); ctx.fill();
-    // Beanie head ahead of the shoulders, no face.
+    // Head ahead of the shoulders, profile facing the house.
     // Collar + neck: head grows out of the jacket, no broken neck.
     ctx.fillStyle = m.team === 'amber' ? '#a55e10' : '#155e7c';
     ctx.beginPath();
@@ -1488,20 +1580,9 @@ function drawBrooms(m) {
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 10;
     ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy + 8); ctx.stroke();
-    // Profile head looking up-ice: nose bump toward travel, beanie
-    // with a brim band -- not a pictogram circle with a cap arc.
-    ctx.fillStyle = '#e3aa7c';
-    ctx.beginPath(); ctx.arc(hx, hy, 14.5, 0, 6.29); ctx.fill();
-    ctx.beginPath(); ctx.arc(hx + ux * 13, hy + uy * 13 + 2, 4.2, 0, 6.29); ctx.fill();
-    ctx.fillStyle = 'rgba(120,70,40,.35)';
-    ctx.beginPath(); ctx.arc(hx - ux * 3, hy + 6, 8.5, .3, 2.6); ctx.fill();
-    ctx.fillStyle = '#1d324e';
-    ctx.beginPath(); ctx.arc(hx, hy - 2, 13.8, Math.PI * .98, Math.PI * 2.02);
-    ctx.quadraticCurveTo(hx, hy - 7, hx - 13.8, hy - 2); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = teamCol; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(hx - 11, hy - 7); ctx.quadraticCurveTo(hx, hy - 10.5, hx + 11, hy - 7); ctx.stroke();
-    ctx.strokeStyle = 'rgba(10,24,48,.55)'; ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.arc(hx, hy, 13.4, 0, 6.29); ctx.stroke();
+    // Profile head turned inboard toward the stone/house: nose,
+    // cap brim and eye on the inboard side, hair at the back.
+    drawProfileHead(hx, hy, 14.5, -side, teamCol);
     // Shaft over the body: pad-to-hands must read as one broom,
     // never a floating bar above the head.
     ctx.strokeStyle = 'rgba(8,24,44,.95)'; ctx.lineWidth = 5;
@@ -1571,8 +1652,25 @@ function drawSkipFigure(team, x) {
   ctx.lineTo(x + 18, feet - 42); ctx.quadraticCurveTo(x, feet - 37, x - 18, feet - 42);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(10,24,48,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // Chest faces the house (local -x, lighter + zipper); back is
+  // the darker local +x half with no zipper.
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(x - 18, feet - 42); ctx.lineTo(x - 15, feet - 86);
+  ctx.quadraticCurveTo(x, feet - 96, x + 15, feet - 86);
+  ctx.lineTo(x + 18, feet - 42); ctx.quadraticCurveTo(x, feet - 37, x - 18, feet - 42);
+  ctx.closePath(); ctx.clip();
+  ctx.fillStyle = 'rgba(6,18,38,.32)'; ctx.fillRect(x + 1, feet - 98, 20, 62);
+  ctx.fillStyle = 'rgba(255,246,230,.30)'; ctx.fillRect(x - 19, feet - 98, 13, 62);
+  ctx.restore();
   ctx.fillStyle = col; ctx.fillRect(x - 16, feet - 79, 32, 10);
-  ctx.fillStyle = 'rgba(10,24,48,.5)'; ctx.fillRect(x - 1.5, feet - 88, 3, 46);
+  ctx.strokeStyle = 'rgba(8,20,40,.9)'; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.moveTo(x - 8, feet - 88); ctx.lineTo(x - 9, feet - 42); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,248,255,.7)'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(x - 8, feet - 88); ctx.lineTo(x - 9, feet - 42); ctx.stroke();
+  ctx.fillStyle = '#f4f8fc';
+  ctx.beginPath(); ctx.arc(x - 12, feet - 62, 4.6, 0, 6.29); ctx.fill();
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x - 12, feet - 62, 2.3, 0, 6.29); ctx.fill();
   // Arms: left hand on the broom grip, right pointing at the house.
   ctx.strokeStyle = team === 'amber' ? '#c47a20' : '#2f76a8'; ctx.lineWidth = 11;
   // House-side hand holds the broom target; far arm raised high
@@ -1593,7 +1691,7 @@ function drawSkipFigure(team, x) {
     ctx.beginPath(); ctx.arc(x - 20, feet - 72, 4.6, 0, 6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(x - 29, feet - 52, 4.6, 0, 6.29); ctx.fill();
   }
-  // Beanie head, no face (pictogram).
+  // Head in profile facing the house.
   const hy = feet - 104;
   ctx.fillStyle = team === 'amber' ? '#8a5210' : '#17486e';
   ctx.beginPath();
@@ -1602,16 +1700,8 @@ function drawSkipFigure(team, x) {
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 8;
   ctx.beginPath(); ctx.moveTo(x, feet - 86); ctx.lineTo(x, hy + 7); ctx.stroke();
-  ctx.fillStyle = '#e3aa7c';
-  ctx.beginPath(); ctx.arc(x, hy, 10.5, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.arc(x - 10, hy + 2, 3.4, 0, 6.29); ctx.fill();
-  ctx.fillStyle = '#22364e';
-  ctx.beginPath(); ctx.arc(x, hy - 1, 10.5, Math.PI * 1.02, Math.PI * 1.98);
-  ctx.quadraticCurveTo(x, hy - 5, x - 10.5, hy - 1); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = col; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, hy - 1, 9.5, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
-  ctx.strokeStyle = 'rgba(10,24,48,.55)'; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(x, hy, 10, 0, 6.29); ctx.stroke();
+  // Profile facing the house (local -x): nose/brim/eye that way.
+  drawProfileHead(x, hy, 11.5, -1, col);
   ctx.fillStyle = 'rgba(6,20,44,.82)';
   const pillW = team === 'amber' ? 92 : 68;
   rr(x - pillW / 2, hy - 38, pillW, 21, 10); ctx.fill();
@@ -2179,7 +2269,29 @@ function drawThrower(team) {
   ctx.beginPath();
   ctx.moveTo(x + 24, feet - 104); ctx.lineTo(x + 60, feet - 118);
   ctx.lineTo(x + 56, feet - 104); ctx.lineTo(x + 22, feet - 90);
-  ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.closePath(); ctx.fill();
+  // Back (upper-left of the diagonal torso) darker, chest
+  // (lower-right, facing the house) lighter.
+  ctx.fillStyle = 'rgba(6,18,38,.42)';
+  ctx.beginPath();
+  ctx.moveTo(x + 8, feet - 150); ctx.lineTo(x + 44, feet - 150);
+  ctx.lineTo(x + 30, feet - 60); ctx.lineTo(x + 4, feet - 60);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,246,230,.18)';
+  ctx.beginPath();
+  ctx.moveTo(x + 52, feet - 150); ctx.lineTo(x + 78, feet - 150);
+  ctx.lineTo(x + 52, feet - 60); ctx.lineTo(x + 34, feet - 60);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // Zipper along the chest edge + badge.
+  ctx.strokeStyle = 'rgba(8,20,40,.9)'; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.moveTo(x + 60, feet - 128); ctx.lineTo(x + 38, feet - 78); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,248,255,.7)'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(x + 60, feet - 128); ctx.lineTo(x + 38, feet - 78); ctx.stroke();
+  ctx.fillStyle = '#f4f8fc';
+  ctx.beginPath(); ctx.arc(x + 52, feet - 112, 4.8, 0, 6.29); ctx.fill();
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x + 52, feet - 112, 2.4, 0, 6.29); ctx.fill();
   // Rear arm back to the balance broom; throwing arm long and low
   // down-forward to the handle.
   ctx.strokeStyle = team === 'amber' ? '#d9821e' : '#1d86a8'; ctx.lineWidth = 8.5;
@@ -2198,15 +2310,8 @@ function drawThrower(team) {
   const hx = x + 60, hy = feet - 144;
   ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 11;
   ctx.beginPath(); ctx.moveTo(x + 54, feet - 132); ctx.lineTo(hx, hy + 10); ctx.stroke();
-  ctx.fillStyle = '#e3aa7c'; ctx.beginPath(); ctx.arc(hx, hy, 13.5, 0, 6.29); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + 12.5, hy + 2.5, 4, 0, 6.29); ctx.fill();
-  ctx.fillStyle = '#22364e';
-  ctx.beginPath(); ctx.arc(hx, hy - 1, 13.5, Math.PI * 1.02, Math.PI * 1.98);
-  ctx.quadraticCurveTo(hx, hy - 6, hx - 13.5, hy - 1); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = col; ctx.lineWidth = 3.6;
-  ctx.beginPath(); ctx.arc(hx, hy - 1, 12.5, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
-  ctx.strokeStyle = 'rgba(10,24,48,.55)'; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(hx, hy, 13.5, 0, 6.29); ctx.stroke();
+  // Profile facing the house (+x): nose/brim/eye that way.
+  drawProfileHead(hx, hy, 13.5, 1, col);
   ctx.restore();
 }
 
