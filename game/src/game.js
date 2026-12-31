@@ -1338,20 +1338,20 @@ function drawBrooms(m) {
     // head level with the pad + hands near the pad read as two
     // figures holding T-bars overhead. Feet ~135px behind, hips
     // sat back, shoulders/head driven forward over the shaft.
-    const padLat = side * (eased ? 158 : 40) + scrub * side;
-    const padBack = eased ? 302 : -46 + stagger * .4;
+    const padLat = side * (eased ? 158 : 38) + scrub * side;
+    const padBack = eased ? 302 : -34 + stagger * .4;
     const [padX, padY] = P(padLat, padBack);
     // Screen-space stance (travel is up-ice): the head must sit
     // ABOVE the pad on screen or the brush reads as held overhead.
     // Head/shoulders drive past the pad line beside the stone,
     // hips and feet trail behind it -- a leaning sweeper, not a
     // figure aiming a T-bar at the stone.
-    const headLat = side * (eased ? 172 : side > 0 ? 54 : 58), headBack = (eased ? 214 : -74) + stagger;
-    const shLat = side * (eased ? 174 : 62), shBack = (eased ? 232 : -48) + stagger;
-    const hipLat = side * (eased ? 180 : side > 0 ? 104 : 96), hipBack = (eased ? 270 : 26) + stagger;
+    const headLat = side * (eased ? 172 : 66), headBack = (eased ? 214 : -64) + stagger;
+    const shLat = side * (eased ? 174 : 70), shBack = (eased ? 232 : -38) + stagger;
+    const hipLat = side * (eased ? 180 : 88), hipBack = (eased ? 270 : 12) + stagger;
     const stride = Math.sin(G.t * 30 + side * 2) * (eased ? 2 : 4);
-    const foot1 = P(side * (eased ? 170 : 86), (eased ? 306 : 90) + stride + stagger);
-    const foot2 = P(side * (eased ? 192 : side > 0 ? 124 : 114), (eased ? 298 : 70) - stride + stagger);
+    const foot1 = P(side * (eased ? 170 : 82), (eased ? 306 : 54) + stride + stagger);
+    const foot2 = P(side * (eased ? 192 : 98), (eased ? 298 : 62) - stride + stagger);
     const [shX, shY] = P(shLat, shBack);
     const [hipX, hipY] = P(hipLat, hipBack);
     const [hx, hy] = P(headLat, headBack);
@@ -1361,7 +1361,7 @@ function drawBrooms(m) {
     ctx.ellipse((foot1[0] + foot2[0]) / 2 + 3, (foot1[1] + foot2[1]) / 2 + 4, 32, 8, 0, 0, 6.29);
     ctx.fill();
     // Hands ON the shaft, shaft long enough to read.
-    const gripPt = P(side * (eased ? 166 : 80), (eased ? 246 : 36) + stagger);
+    const gripPt = P(side * (eased ? 166 : 74), (eased ? 246 : 22) + stagger);
     const onShaft = (t) => [padX + (gripPt[0] - padX) * t, padY + (gripPt[1] - padY) * t];
     // Both hands waist-to-chest height, well down the shaft.
     const [hand2X, hand2Y] = onShaft(eased ? .72 : .38);
@@ -1429,7 +1429,7 @@ function drawBrooms(m) {
     ctx.beginPath(); ctx.ellipse(padX, padY + 5, 22, 7, Math.atan2(uy, ux), 0, 6.29); ctx.fill();
     ctx.fillStyle = m.team === 'amber' ? 'rgba(255,190,105,.16)' : 'rgba(140,228,252,.16)';
     ctx.beginPath(); ctx.ellipse(padX, padY + 3, 21, 7, Math.atan2(uy, ux), 0, 6.29); ctx.fill();
-    ctx.save(); ctx.translate(padX, padY); ctx.rotate(Math.atan2(uy, ux) + Math.PI / 2 + side * .30); ctx.scale(.80, .88); // pad flat across travel, scrub-tilted
+    ctx.save(); ctx.translate(padX, padY); ctx.rotate(Math.atan2(uy, ux) + side * .18); ctx.scale(.80, .88); // pad flat across travel, scrub-tilted
     ctx.fillStyle = 'rgba(6,24,52,.72)';
     ctx.beginPath(); ctx.ellipse(0, 4, 18, 3.5, 0, 0, 6.29); ctx.fill();
     // Graphite brush head, team stripe only: a full team-colour
