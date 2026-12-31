@@ -1338,20 +1338,22 @@ function drawBrooms(m) {
     // head level with the pad + hands near the pad read as two
     // figures holding T-bars overhead. Feet ~135px behind, hips
     // sat back, shoulders/head driven forward over the shaft.
-    const padLat = side * (eased ? 158 : 38) + scrub * side;
-    const padBack = eased ? 302 : -34 + stagger * .4;
+    const padLat = side * (eased ? 158 : 42) + scrub * side;
+    const padBack = eased ? 302 : -50 + stagger * .4;
     const [padX, padY] = P(padLat, padBack);
-    // Screen-space stance (travel is up-ice): the head must sit
-    // ABOVE the pad on screen or the brush reads as held overhead.
-    // Head/shoulders drive past the pad line beside the stone,
-    // hips and feet trail behind it -- a leaning sweeper, not a
-    // figure aiming a T-bar at the stone.
-    const headLat = side * (eased ? 172 : 66), headBack = (eased ? 214 : -64) + stagger;
-    const shLat = side * (eased ? 174 : 70), shBack = (eased ? 232 : -38) + stagger;
-    const hipLat = side * (eased ? 180 : 88), hipBack = (eased ? 270 : 12) + stagger;
+    // True sweeping stance, read in screen space (travel is up-ice):
+    // pad flat on the ice AHEAD of the stone, head/shoulders behind
+    // the pad but driven forward of the hips (torso leaning ~40deg
+    // into travel), feet trailing in a stride. Head level with or
+    // ahead of the pad made the brush read as a sign held up beside
+    // the stone; the whole figure now trails the pad like a real
+    // sweeper chasing it up the sheet.
+    const headLat = side * (eased ? 172 : 60), headBack = (eased ? 214 : -24) + stagger;
+    const shLat = side * (eased ? 174 : 64), shBack = (eased ? 232 : -4) + stagger;
+    const hipLat = side * (eased ? 180 : 92), hipBack = (eased ? 270 : 46) + stagger;
     const stride = Math.sin(G.t * 30 + side * 2) * (eased ? 2 : 4);
-    const foot1 = P(side * (eased ? 170 : 82), (eased ? 306 : 54) + stride + stagger);
-    const foot2 = P(side * (eased ? 192 : 98), (eased ? 298 : 62) - stride + stagger);
+    const foot1 = P(side * (eased ? 170 : 82), (eased ? 306 : 82) + stride + stagger);
+    const foot2 = P(side * (eased ? 192 : 100), (eased ? 298 : 100) - stride + stagger);
     const [shX, shY] = P(shLat, shBack);
     const [hipX, hipY] = P(hipLat, hipBack);
     const [hx, hy] = P(headLat, headBack);
@@ -1361,12 +1363,13 @@ function drawBrooms(m) {
     ctx.ellipse((foot1[0] + foot2[0]) / 2 + 3, (foot1[1] + foot2[1]) / 2 + 4, 32, 8, 0, 0, 6.29);
     ctx.fill();
     // Hands ON the shaft, shaft long enough to read.
-    const gripPt = P(side * (eased ? 166 : 74), (eased ? 246 : 22) + stagger);
+    const gripPt = P(side * (eased ? 166 : 68), (eased ? 246 : 30) + stagger);
     const onShaft = (t) => [padX + (gripPt[0] - padX) * t, padY + (gripPt[1] - padY) * t];
-    // Both hands waist-to-chest height, well down the shaft.
-    const [hand2X, hand2Y] = onShaft(eased ? .72 : .38);
-    const [handX, handY] = onShaft(eased ? .94 : .62);
-    const [shaftTopX, shaftTopY] = onShaft(eased ? 1 : .74);
+    // Both hands waist-to-chest height, spaced along the shaft:
+    // lead hand low near the pad, rear hand up by the hip.
+    const [hand2X, hand2Y] = onShaft(eased ? .72 : .40);
+    const [handX, handY] = onShaft(eased ? .94 : .70);
+    const [shaftTopX, shaftTopY] = onShaft(eased ? 1 : .94);
     // Legs striding behind the lean.
     ctx.strokeStyle = '#22364e'; ctx.lineWidth = 13;
     ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(foot1[0], foot1[1]); ctx.stroke();
@@ -1396,13 +1399,16 @@ function drawBrooms(m) {
     ctx.lineTo(...bandPt(17, .76)); ctx.lineTo(...bandPt(-17, .76));
     ctx.closePath(); ctx.fill();
     ctx.restore();
-    // Pants legs over the jacket hem: two striding legs, not a robe.
+    // Pants legs over the jacket hem: two striding legs with bent
+    // knees driving off the ice, not straight sticks or a robe.
     ctx.lineCap = 'round';
-    for (const [ft, col2] of [[foot1, '#2e4c6e'], [foot2, '#3a5c82']]) {
+    for (const [ft, col2, kneeOut] of [[foot1, '#2e4c6e', 7], [foot2, '#3a5c82', 11]]) {
+      const kneeX = (hipX + ft[0]) / 2 + px * side * kneeOut;
+      const kneeY = (hipY + ft[1]) / 2 + py * side * kneeOut - 3;
       ctx.strokeStyle = 'rgba(8,20,38,.9)'; ctx.lineWidth = 15;
-      ctx.beginPath(); ctx.moveTo(hipX, hipY + 4); ctx.lineTo(ft[0], ft[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hipX, hipY + 4); ctx.lineTo(kneeX, kneeY); ctx.lineTo(ft[0], ft[1]); ctx.stroke();
       ctx.strokeStyle = col2; ctx.lineWidth = 11;
-      ctx.beginPath(); ctx.moveTo(hipX, hipY + 4); ctx.lineTo(ft[0], ft[1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hipX, hipY + 4); ctx.lineTo(kneeX, kneeY); ctx.lineTo(ft[0], ft[1]); ctx.stroke();
     }
     ctx.fillStyle = '#0e1a2e';
     ctx.beginPath(); ctx.ellipse(foot1[0], foot1[1] + 2, 10, 4.5, 0, 0, 6.29); ctx.fill();
@@ -1416,46 +1422,56 @@ function drawBrooms(m) {
     ctx.lineTo(...tPt(hipLat, hipBack)); ctx.stroke();
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(10,24,44,.95)'; ctx.lineWidth = 5.4;
-    ctx.beginPath(); ctx.moveTo(padX, padY); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...P(padLat, padBack + 2)); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
     ctx.strokeStyle = 'rgba(105,138,168,.92)'; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.moveTo(padX, padY); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
-    // Pad flat on the ice, long axis across travel, team stripe.
-    // Scrubbed-bright ice patch under the pad: it is ON the sheet.
-    ctx.fillStyle = 'rgba(6,24,52,.48)';
-    ctx.beginPath(); ctx.ellipse(padX + 3, padY + 11, 24, 6.5, 0, 0, 6.29); ctx.fill();
-    ctx.fillStyle = 'rgba(245,252,255,.34)';
-    ctx.beginPath(); ctx.ellipse(padX, padY + 9, 26, 7, 0, 0, 6.29); ctx.fill();
-    ctx.fillStyle = 'rgba(240,250,255,.20)';
-    ctx.beginPath(); ctx.ellipse(padX, padY + 5, 22, 7, Math.atan2(uy, ux), 0, 6.29); ctx.fill();
-    ctx.fillStyle = m.team === 'amber' ? 'rgba(255,190,105,.16)' : 'rgba(140,228,252,.16)';
-    ctx.beginPath(); ctx.ellipse(padX, padY + 3, 21, 7, Math.atan2(uy, ux), 0, 6.29); ctx.fill();
-    ctx.save(); ctx.translate(padX, padY); ctx.rotate(Math.atan2(uy, ux) + side * .18); ctx.scale(.80, .88); // pad flat across travel, scrub-tilted
-    ctx.fillStyle = 'rgba(6,24,52,.72)';
-    ctx.beginPath(); ctx.ellipse(0, 4, 18, 3.5, 0, 0, 6.29); ctx.fill();
-    // Graphite brush head, team stripe only: a full team-colour
-    // block read as a toaster/waffle above the stone.
-    const padG = ctx.createLinearGradient(0, -8, 0, 8);
-    padG.addColorStop(0, '#3c5a78'); padG.addColorStop(.6, '#22384e');
-    padG.addColorStop(1, '#14263c');
-    ctx.fillStyle = padG; rr(-23, -7.5, 46, 15, 5); ctx.fill();
-    ctx.strokeStyle = 'rgba(6,18,38,.9)'; ctx.lineWidth = 1.8; rr(-23, -7.5, 46, 15, 5); ctx.stroke();
-    ctx.fillStyle = teamCol; rr(-19, -5, 38, 4, 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(220,238,252,.75)'; ctx.lineWidth = 1.6;
-    for (let bx = -16; bx <= 16; bx += 4.6) { ctx.beginPath(); ctx.moveTo(bx, 5.2); ctx.lineTo(bx + 1.2, 8.6); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(238,250,255,.55)'; rr(-17, 3.2, 34, 1.6, 0.8); ctx.fill();
-    ctx.fillStyle = 'rgba(235,248,255,.16)'; rr(-15, -7, 30, 1.6, 0.8); ctx.fill();
-ctx.fillStyle = 'rgba(240,250,255,.38)'; rr(-16, 6, 32, 1.8, 0.9); ctx.fill();
-    ctx.fillStyle = '#d7e9f7'; ctx.beginPath(); ctx.arc(0, -3.6, 3.2, 0, 6.29); ctx.fill();
-    ctx.fillStyle = '#5d84a8'; ctx.beginPath(); ctx.arc(0, -3.6, 1.5, 0, 6.29); ctx.fill();
-    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(...P(padLat, padBack + 2)); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
+    // Brush head FLAT on the ice ahead of the stone: a foreshortened
+    // rectangle in the travel frame (long axis along travel), far
+    // edge narrower, dark side thickness at the near edge, bristles
+    // scrubbing the sheet, contact shadow underneath. A rotated
+    // upright rectangle read as a sign held beside the stone.
+    const padPt = (latOff, backOff) => P(padLat + latOff, padBack + backOff);
+    // Scrubbed-bright ice patch + contact shadow: it is ON the sheet.
+    ctx.fillStyle = 'rgba(6,24,52,.50)';
+    ctx.beginPath(); ctx.ellipse(padX + 3, padY + 11, 24, 6, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(245,252,255,.30)';
+    ctx.beginPath(); ctx.ellipse(padX, padY + 7, 27, 7, 0, 0, 6.29); ctx.fill();
+    // Side thickness (near edge dropped toward the ice).
+    ctx.fillStyle = '#0d1c30'; ctx.beginPath();
+    ctx.moveTo(...padPt(-19, 6)); ctx.lineTo(...padPt(19, 6));
+    ctx.lineTo(...padPt(19, 11)); ctx.lineTo(...padPt(-19, 11));
+    ctx.closePath(); ctx.fill();
+    // Top face with perspective: far edge (ahead, backOff<0) narrower.
+    const padG = ctx.createLinearGradient(padX, padY - 20, padX, padY + 18);
+    padG.addColorStop(0, '#46688c'); padG.addColorStop(.55, '#2a425e');
+    padG.addColorStop(1, '#182c44');
+    ctx.fillStyle = padG; ctx.beginPath();
+    ctx.moveTo(...padPt(-16, -8)); ctx.lineTo(...padPt(16, -8));
+    ctx.lineTo(...padPt(19, 6)); ctx.lineTo(...padPt(-19, 6));
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(6,18,38,.92)'; ctx.lineWidth = 1.8; ctx.stroke();
+    // Team stripe along the long axis + scrubbed highlight.
+    ctx.strokeStyle = teamCol; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(...padPt(-14, -3)); ctx.lineTo(...padPt(14, -3)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(235,248,255,.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(...padPt(-13, -6)); ctx.lineTo(...padPt(13, -6)); ctx.stroke();
+    // Bristles at the near edge, splayed on the ice.
+    ctx.strokeStyle = 'rgba(225,242,255,.85)'; ctx.lineWidth = 1.7;
+    for (let bx = -16; bx <= 16; bx += 3.7) {
+      ctx.beginPath(); ctx.moveTo(...padPt(bx, 9)); ctx.lineTo(...padPt(bx * 1.05, 14)); ctx.stroke();
+    }
+    // Shaft socket on the near half of the head.
+    const [sockX, sockY] = padPt(0, 2);
+    ctx.fillStyle = '#d7e9f7'; ctx.beginPath(); ctx.arc(sockX, sockY, 4.2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#5d84a8'; ctx.beginPath(); ctx.arc(sockX, sockY, 2, 0, 6.29); ctx.fill();
     // Arms down the shaft to the grips.
     const [armShX, armShY] = P(shLat - side * 15, shBack + 6);
-    for (const [wd, col, bow] of [[11, 'rgba(8,24,44,.92)', 9], [7.5, m.team === 'amber' ? '#e8942a' : '#2396b8', 9]]) {
+    for (const [wd, col, bow] of [[13, 'rgba(8,24,44,.92)', 5], [9.5, m.team === 'amber' ? '#e8942a' : '#2396b8', 9]]) {
       ctx.strokeStyle = col; ctx.lineWidth = wd;
       ctx.beginPath(); ctx.moveTo(armShX, armShY);
       ctx.quadraticCurveTo((armShX + hand2X) / 2 + px * side * bow, (armShY + hand2Y) / 2 + py * side * bow + 3, hand2X, hand2Y); ctx.stroke();
     }
-    for (const [wd, col, bow] of [[9.5, 'rgba(8,24,44,.85)', 13], [6.2, m.team === 'amber' ? '#d9821e' : '#1d86a8', 13]]) {
+    for (const [wd, col, bow] of [[12, 'rgba(8,24,44,.85)', 8], [8.5, m.team === 'amber' ? '#d9821e' : '#1d86a8', 13]]) {
       ctx.strokeStyle = col; ctx.lineWidth = wd;
       ctx.beginPath(); ctx.moveTo(armShX, armShY + 8);
       ctx.quadraticCurveTo((armShX + handX) / 2 + px * side * bow, (armShY + handY) / 2 + py * side * bow + 4, handX, handY); ctx.stroke();
@@ -1464,8 +1480,14 @@ ctx.fillStyle = 'rgba(240,250,255,.38)'; rr(-16, 6, 32, 1.8, 0.9); ctx.fill();
     ctx.beginPath(); ctx.arc(handX, handY, 5.6, 0, 6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(hand2X, hand2Y, 5.6, 0, 6.29); ctx.fill();
     // Beanie head ahead of the shoulders, no face.
-    ctx.strokeStyle = '#2a4a6e'; ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy + 5); ctx.stroke();
+    // Collar + neck: head grows out of the jacket, no broken neck.
+    ctx.fillStyle = m.team === 'amber' ? '#a55e10' : '#155e7c';
+    ctx.beginPath();
+    ctx.moveTo(shX - 15, shY + 4); ctx.lineTo(hx - 8, hy + 9);
+    ctx.lineTo(hx + 9, hy + 9); ctx.lineTo(shX + 15, shY + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(hx, hy + 8); ctx.stroke();
     // Profile head looking up-ice: nose bump toward travel, beanie
     // with a brim band -- not a pictogram circle with a cap arc.
     ctx.fillStyle = '#e3aa7c';
@@ -1483,9 +1505,9 @@ ctx.fillStyle = 'rgba(240,250,255,.38)'; rr(-16, 6, 32, 1.8, 0.9); ctx.fill();
     // Shaft over the body: pad-to-hands must read as one broom,
     // never a floating bar above the head.
     ctx.strokeStyle = 'rgba(8,24,44,.95)'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(padX, padY); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...P(padLat, padBack + 2)); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
     ctx.strokeStyle = '#6d8fab'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(padX, padY); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...P(padLat, padBack + 2)); ctx.lineTo(shaftTopX, shaftTopY); ctx.stroke();
     ctx.fillStyle = '#14263f';
     ctx.beginPath(); ctx.arc(handX, handY, 6, 0, 6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(hand2X, hand2Y, 6, 0, 6.29); ctx.fill();
@@ -1573,6 +1595,13 @@ function drawSkipFigure(team, x) {
   }
   // Beanie head, no face (pictogram).
   const hy = feet - 104;
+  ctx.fillStyle = team === 'amber' ? '#8a5210' : '#17486e';
+  ctx.beginPath();
+  ctx.moveTo(x - 13, feet - 84); ctx.lineTo(x - 7, hy + 8);
+  ctx.lineTo(x + 7, hy + 8); ctx.lineTo(x + 13, feet - 84);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(x, feet - 86); ctx.lineTo(x, hy + 7); ctx.stroke();
   ctx.fillStyle = '#e3aa7c';
   ctx.beginPath(); ctx.arc(x, hy, 10.5, 0, 6.29); ctx.fill();
   ctx.beginPath(); ctx.arc(x - 10, hy + 2, 3.4, 0, 6.29); ctx.fill();
@@ -2167,7 +2196,7 @@ function drawThrower(team) {
   ctx.beginPath(); ctx.arc(HACK.x - 9, HACK.y - 12, 5.5, 0, 6.29); ctx.fill();
   // Head ahead of the shoulders, eyes toward the house.
   const hx = x + 60, hy = feet - 144;
-  ctx.strokeStyle = '#2a4a6e'; ctx.lineWidth = 10;
+  ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 11;
   ctx.beginPath(); ctx.moveTo(x + 54, feet - 132); ctx.lineTo(hx, hy + 10); ctx.stroke();
   ctx.fillStyle = '#e3aa7c'; ctx.beginPath(); ctx.arc(hx, hy, 13.5, 0, 6.29); ctx.fill();
   ctx.beginPath(); ctx.arc(hx + 12.5, hy + 2.5, 4, 0, 6.29); ctx.fill();
